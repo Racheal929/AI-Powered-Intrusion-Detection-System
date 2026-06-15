@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-IDS Dashboard</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @font-face {
+            font-family: 'Inter';
+            font-style: normal;
+            font-weight: 400; /* Regular */
+            src: url('font/Inter-Regular.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Inter';
+            font-style: italic;
+            font-weight: 400;
+            src: url('font/Inter-Italic.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Inter';
+            font-style: normal;
+            font-weight: 600; /* SemiBold */
+            src: url('font/Inter-SemiBold.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Inter';
+            font-style: normal;
+            font-weight: 700; /* Bold */
+            src: url('font/Inter-Bold.woff2') format('woff2');
+        }
+
+        @font-face {
+            font-family: 'Inter Display';
+            font-style: normal;
+            font-weight: 400; /* Regular */
+            src: url('font/InterDisplay-Regular.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Inter Display';
+            font-style: normal;
+            font-weight: 700; /* Bold */
+            src: url('font/InterDisplay-Bold.woff2') format('woff2');
+        }
+
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            --primary-color: #60a5fa;
+            --secondary-color: #38bdf8;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            padding-top: 0.5rem; /* Slight padding for the floating nav */
+        }
+
+        /* Ambient Background Glows */
+        body::before, body::after {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            opacity: 0.4;
+        }
+        body::before { background: #3b82f6; top: 10%; left: 10%; animation: float 10s infinite alternate; }
+        body::after { background: #db2777; bottom: 10%; right: 10%; animation: float 12s infinite alternate-reverse; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 30px); }
+        }
+
+        /* Mica Ribbon Style (Office 365 inspired) */
+        .mica-ribbon {
+            margin: 1rem 1.5rem 2.5rem 1.5rem; /* Margins on all sides (Top, Right, Bottom, Left) */
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px; /* Rounded corners */
+
+            /* Mica Material Effect */
+            background: rgba(255, 255, 255, 0.05); /* Subtle translucency */
+            backdrop-filter: blur(24px) saturate(120%); /* Strong blur */
+            -webkit-backdrop-filter: blur(24px) saturate(120%);
+
+            border: 1px solid rgba(255, 255, 255, 0.15); /* Thin, subtle border */
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.2); /* Soft drop shadow */
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            position: relative;
+            z-index: 100; /* Ensure ribbon is above background elements */
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: var(--glass-shadow);
+            color: #fff;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.45);
+        }
+
+        /* Buttons */
+        .btn-modern {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 20px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+        .btn-primary-glass {
+            background: rgba(59, 130, 246, 0.9);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-primary-glass:hover { background: #2563eb; transform: scale(1.02); color: white; }
+
+        .btn-danger-glass {
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-danger-glass:hover { background: #dc2626; transform: scale(1.02); color: white; }
+
+        .btn-outline-glass {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #e2e8f0;
+        }
+        .btn-outline-glass:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: white;
+            color: white;
+        }
+
+        /* DISABLED STATE */
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(100%);
+        }
+
+        /* --- CUSTOM DROPDOWN STYLES --- */
+        .custom-select-wrapper {
+            position: relative;
+            user-select: none;
+            width: 250px;
+        }
+        .custom-select-trigger {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1rem;
+            height: 38px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px; /* Full rounded/Pill */
+            cursor: pointer;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+        }
+        .custom-select-trigger:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(96, 165, 250, 0.5);
+            box-shadow: 0 0 15px rgba(96, 165, 250, 0.3);
+        }
+
+        /* The Dropdown Menu (the part that pops out) */
+        .custom-options {
+            position: absolute;
+            display: block;
+            top: calc(100% + 8px); /* Push it slightly down */
+            left: 0;
+            right: 0;
+
+            /* High Contrast + Glass Effect for maximum readability */
+            background: rgba(15, 23, 42, 0.95); /* Very dark, high opacity base for text contrast */
+            backdrop-filter: blur(20px); /* Strong blur */
+            -webkit-backdrop-filter: blur(20px);
+
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px; /* Rounded corners for the box */
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); /* Deep shadow to separate from page content */
+
+            z-index: 9999; /* EXTREMELY HIGH Z-INDEX to ensure it's on top */
+
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 6px;
+            overflow: hidden;
+        }
+
+        /* Show state */
+        .custom-select-wrapper.open .custom-options {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        /* Individual Options */
+        .custom-option {
+            position: relative;
+            display: block;
+            padding: 10px 15px;
+            font-size: 0.9rem;
+            font-weight: 500; /* Slightly bolder for readability */
+            color: #e2e8f0; /* Bright grey for good contrast against dark bg */
+            cursor: pointer;
+            border-radius: 10px; /* Inner rounded corners for items */
+            transition: all 0.2s ease;
+            margin-bottom: 2px;
+        }
+
+        .custom-option:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Hover Effect (Breathing) */
+        .custom-option:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.12);
+            transform: scale(1.02); /* Slight scale up */
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); /* Subtle glow/shadow */
+        }
+
+        .custom-option.selected {
+            color: #60a5fa;
+            background: rgba(96, 165, 250, 0.15);
+            font-weight: 700;
+        }
+
+        .arrow {
+            position: relative;
+            height: 10px;
+            width: 10px;
+        }
+        .arrow::before, .arrow::after {
+            content: "";
+            position: absolute;
+            bottom: 0px;
+            width: 0.15rem;
+            height: 100%;
+            transition: all 0.3s ease;
+            background-color: #fff;
+        }
+        .arrow::before {
+            left: -3px;
+            transform: rotate(-45deg);
+        }
+        .arrow::after {
+            left: 3px;
+            transform: rotate(45deg);
+        }
+        .open .arrow::before {
+            left: -3px;
+            transform: rotate(45deg);
+        }
+        .open .arrow::after {
+            left: 3px;
+            transform: rotate(-45deg);
+        }
+
+        /* Metrics */
+        .metric-value { font-size: 2rem; font-weight: 700; color: #fff; }
+        .metric-label { font-size: 0.8rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Status Indicators */
+        .blink-red { animation: blinker 1s cubic-bezier(0.4, 0, 0.6, 1) infinite; color: #f87171; }
+        @keyframes blinker { 50% { opacity: 0.5; } }
+
+        /* Tables */
+        .table-glass {
+            --bs-table-bg: transparent;
+            --bs-table-color: #e2e8f0;
+            --bs-table-border-color: rgba(255,255,255,0.1);
+        }
+        .table-glass th {
+            background: rgba(255,255,255,0.05);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            color: #cbd5e1;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+        }
+        .log-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border-radius: 0 0 16px 16px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+
+        /* Helper Classes */
+        .text-primary-solid { color: #60a5fa !important; }
+        .text-danger-solid { color: #f87171 !important; }
+        .text-success-solid { color: #4ade80 !important; }
+        .text-info-solid { color: #38bdf8 !important; }
+        .text-warning-solid { color: #facc15 !important; }
+
+        /* 标题使用 Inter Display 字体 */
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Inter Display', sans-serif;
+        }
+
+    </style>
+</head>
+<body onload="initDashboard()">
+
+<!-- Modified Banner: Mica Ribbon Style -->
+<nav class="mica-ribbon">
+    <div class="d-flex align-items-center">
+        <div class="rounded-circle bg-white bg-opacity-10 d-flex justify-content-center align-items-center me-3" style="width: 40px; height: 40px;">
+            <i class="fas fa-shield-alt text-primary-solid"></i>
+        </div>
+        <div>
+            <span class="fw-bold h5 mb-0 text-white d-block">AI-IDS Dashboard</span>
+        </div>
+    </div>
+
+    <!-- Added: Model Selector integrated into Navbar -->
+    <div class="d-flex align-items-center">
+
+        <!-- CUSTOM DROPDOWN STRUCTURE -->
+        <div class="custom-select-wrapper me-3" id="model-select-wrapper">
+            <div class="custom-select-trigger" onclick="toggleDropdown()">
+                <span><i class="fas fa-server me-2"></i><span id="selected-model-text">Select Model...</span></span>
+                <div class="arrow"></div>
+            </div>
+            <div class="custom-options" id="custom-options-container">
+                <!-- Options injected by JS -->
+            </div>
+            <!-- Hidden native select for form logic compatibility if needed later -->
+            <select id="model-select" style="display:none;" onchange="changeModel()">
+                <option value="" disabled selected>Select Model...</option>
+            </select>
+        </div>
+
+        <span class="badge bg-white bg-opacity-10 text-white fw-normal d-none d-md-block px-3 py-2" style="backdrop-filter: blur(5px);">GROUP 21</span>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- 1. Header & Controls -->
+    <div class="row mb-5 align-items-center">
+        <div class="col-md-8">
+            <h2 class="fw-bold mb-1 text-white">Real-time Traffic Monitor</h2>
+            <p class="text-secondary-light" style="color: #94a3b8;">
+                <span id="model-status-text">Simulates network traffic ingestion and displays AI predictions.</span>
+            </p>
+        </div>
+        <div class="col-md-4 text-end">
+            <!-- Buttons are initially disabled -->
+            <button id="btn-start" class="btn btn-modern btn-primary-glass me-2" onclick="startMonitoring()" disabled><i class="fas fa-play me-2"></i>Start</button>
+            <button id="btn-stop" class="btn btn-modern btn-danger-glass" onclick="stopMonitoring()" disabled><i class="fas fa-stop me-2"></i>Stop</button>
+        </div>
+    </div>
+
+    <!-- 2. Stats Cards -->
+    <div class="row mb-4 g-4">
+        <div class="col-md-3">
+            <div class="glass-card h-100 p-4 text-center position-relative overflow-hidden">
+                <div class="position-absolute top-0 end-0 p-3 opacity-25"><i class="fas fa-cubes fa-3x"></i></div>
+                <h6 class="metric-label mb-2">Total Packets</h6>
+                <h3 id="count-total" class="metric-value">0</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="glass-card h-100 p-4 text-center position-relative overflow-hidden" style="border-bottom: 3px solid #ef4444;">
+                <div class="position-absolute top-0 end-0 p-3 opacity-25 text-danger"><i class="fas fa-virus fa-3x"></i></div>
+                <h6 class="metric-label mb-2 text-danger-solid">Threats Detected</h6>
+                <h3 id="count-threats" class="metric-value text-danger-solid">0</h3>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="glass-card h-100 p-0 d-flex align-items-center justify-content-center overflow-hidden">
+                <div id="system-status" class="w-100 h-100 d-flex align-items-center justify-content-center fw-bold"
+                     style="background: rgba(255,255,255,0.05); font-size: 1.1rem; letter-spacing: 0.5px;">
+                    <span class="text-muted"><i class="fas fa-ban me-2"></i>Waiting for Model Selection</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Model Evaluation Panel -->
+    <div class="glass-card mb-4">
+        <div class="p-3 border-bottom border-light border-opacity-10 d-flex justify-content-between align-items-center">
+            <span class="fw-bold"><i class="fas fa-brain me-2 text-info-solid"></i>Model Adaptivity</span>
+            <div>
+                <!-- Buttons are initially disabled -->
+                <button id="btn-evaluate" class="btn btn-sm btn-outline-glass me-2" onclick="evaluateModel()" disabled>
+                    <i class="fas fa-chart-bar me-1"></i> Evaluate
+                </button>
+                <button id="btn-retrain" class="btn btn-sm btn-outline-glass text-warning-solid border-warning" onclick="retrainModel()" disabled>
+                    <i class="fas fa-sync me-1"></i> Retrain
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-4">
+            <div class="row text-center">
+                <div class="col-md-3 border-end border-secondary">
+                    <div class="metric-value text-primary-solid" id="val-accuracy">--</div>
+                    <div class="metric-label">Accuracy</div>
+                </div>
+                <div class="col-md-3 border-end border-secondary">
+                    <div class="metric-value text-success-solid" id="val-recall">--</div>
+                    <div class="metric-label">Recall</div>
+                </div>
+                <div class="col-md-3 border-end border-secondary">
+                    <div class="metric-value text-danger-solid" id="val-fpr">--</div>
+                    <div class="metric-label">FPR</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-value text-info-solid" id="val-latency">--</div>
+                    <div class="metric-label">Avg Latency</div>
+                </div>
+            </div>
+            <hr class="border-secondary opacity-50 my-4">
+            <div class="d-flex justify-content-between text-muted small">
+                <span>Last Retrained: <span id="last-retrain-time" class="text-white">Never</span></span>
+                <span id="retrain-msg" class="text-success-solid fw-bold" style="display: none;"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Live Logs -->
+    <div class="glass-card mb-5 overflow-hidden">
+        <div class="p-3 bg-white bg-opacity-10 border-bottom border-light border-opacity-10">
+            <i class="fas fa-list-ul me-2"></i>Live Alert Log
+        </div>
+        <div class="log-container">
+            <table class="table table-glass table-hover mb-0 align-middle">
+                <thead class="sticky-top" style="background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(5px);">
+                    <tr>
+                        <th class="ps-4">Time</th>
+                        <th>Source IP</th>
+                        <th>Prediction</th>
+                        <th>Confidence</th>
+                        <th>Latency</th>
+                        <th>Threat Intel</th>
+                        <th>Level</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody id="log-table-body">
+                    <!-- Dynamic Rows -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<footer class="text-center py-4 text-muted small">
+    <p class="mb-0 opacity-50">Powered by Python Flask & Scikit-learn | Modern UI v2.0</p>
+</footer>
+
+<!-- Scripts -->
+<script>
+    let intervalId = null;
+    let totalPackets = 0;
+    let totalThreats = 0;
+    let isModelLoaded = false;
+
+    // --- Init: Fetch Models ---
+    async function initDashboard() {
+        try {
+            const res = await fetch('/get_models');
+            const models = await res.json();
+
+            // Populate hidden select (native)
+            const nativeSelect = document.getElementById('model-select');
+
+            // Populate custom dropdown container
+            const customOptionsContainer = document.getElementById('custom-options-container');
+
+            models.forEach(model => {
+                // Native option
+                const option = document.createElement('option');
+                option.value = model;
+                option.text = model;
+                nativeSelect.appendChild(option);
+
+                // Custom option div
+                const customOption = document.createElement('div');
+                customOption.className = 'custom-option';
+                customOption.textContent = model;
+                customOption.dataset.value = model;
+                customOption.onclick = function() {
+                    selectCustomOption(this);
+                };
+                customOptionsContainer.appendChild(customOption);
+            });
+
+            // Close dropdown when clicking outside
+            window.addEventListener('click', function(e) {
+                const select = document.getElementById('model-select-wrapper');
+                if (!select.contains(e.target)) {
+                    select.classList.remove('open');
+                }
+            });
+
+        } catch (e) {
+            console.error("Failed to fetch models:", e);
+        }
+    }
+
+    // --- Custom Dropdown Logic ---
+    function toggleDropdown() {
+        document.getElementById('model-select-wrapper').classList.toggle('open');
+    }
+
+    function selectCustomOption(optionElement) {
+        const value = optionElement.dataset.value;
+        const text = optionElement.textContent;
+
+        // Update UI Text
+        document.getElementById('selected-model-text').textContent = text;
+
+        // Update styling state
+        document.querySelectorAll('.custom-option').forEach(opt => opt.classList.remove('selected'));
+        optionElement.classList.add('selected');
+
+        // Sync with native select and trigger change
+        const nativeSelect = document.getElementById('model-select');
+        nativeSelect.value = value;
+
+        // Close dropdown
+        document.getElementById('model-select-wrapper').classList.remove('open');
+
+        // Call the original logic
+        changeModel();
+    }
+
+    // --- Model Selection Logic ---
+    async function changeModel() {
+        const select = document.getElementById('model-select');
+        const modelName = select.value;
+        const statusText = document.getElementById('model-status-text');
+
+        // Show loading state
+        disableControls();
+        statusText.innerHTML = '<span class="text-info"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading Model & Dataset...</span>';
+
+        try {
+            const res = await fetch('/select_model', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ model_name: modelName })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                isModelLoaded = true;
+                enableControls();
+
+                statusText.innerHTML = `<span class="text-success-solid"><i class="fas fa-check-circle me-2"></i>Active: ${modelName}</span>`;
+
+                // Reset stats for new model
+                totalPackets = 0;
+                totalThreats = 0;
+                document.getElementById('count-total').innerText = "0";
+                document.getElementById('count-threats').innerText = "0";
+                document.getElementById('log-table-body').innerHTML = "";
+
+                // Clear evaluation metrics
+                document.getElementById('val-accuracy').innerText = "--";
+                document.getElementById('val-recall').innerText = "--";
+                document.getElementById('val-fpr').innerText = "--";
+                document.getElementById('val-latency').innerText = "--";
+
+                // Update system status box
+                const sysStatus = document.getElementById('system-status');
+                sysStatus.style.background = "rgba(56, 189, 248, 0.1)";
+                sysStatus.style.color = "#38bdf8";
+                sysStatus.innerHTML = '<span class="text-muted"><i class="fas fa-power-off me-2"></i>System Idle (Ready)</span>';
+
+            } else {
+                throw new Error(data.error);
+            }
+        } catch (e) {
+            isModelLoaded = false;
+            statusText.innerHTML = `<span class="text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Error: ${e.message}</span>`;
+            alert("Failed to load model: " + e.message);
+        }
+    }
+
+    function enableControls() {
+        document.getElementById('btn-start').disabled = false;
+        document.getElementById('btn-evaluate').disabled = false;
+        document.getElementById('btn-retrain').disabled = false;
+    }
+
+    function disableControls() {
+        // Stop if running
+        if (intervalId) stopMonitoring();
+
+        document.getElementById('btn-start').disabled = true;
+        document.getElementById('btn-stop').disabled = true;
+        document.getElementById('btn-evaluate').disabled = true;
+        document.getElementById('btn-retrain').disabled = true;
+    }
+
+    // --- A. Controls ---
+
+    function startMonitoring() {
+        if (!isModelLoaded) return;
+
+        document.getElementById('btn-start').disabled = true;
+        document.getElementById('btn-stop').disabled = false;
+        document.getElementById('btn-start').classList.add('opacity-50');
+        document.getElementById('btn-stop').classList.remove('opacity-50');
+
+        const statusDiv = document.getElementById('system-status');
+        statusDiv.style.background = "rgba(56, 189, 248, 0.1)";
+        statusDiv.style.color = "#38bdf8";
+        statusDiv.innerHTML = '<i class="fas fa-satellite-dish fa-spin me-2"></i> Ingesting Live Traffic...';
+
+        intervalId = setInterval(processPacket, 1500);
+    }
+
+    function stopMonitoring() {
+        clearInterval(intervalId);
+        intervalId = null;
+
+        if (isModelLoaded) {
+            document.getElementById('btn-start').disabled = false;
+        }
+        document.getElementById('btn-stop').disabled = true;
+        document.getElementById('btn-start').classList.remove('opacity-50');
+        document.getElementById('btn-stop').classList.add('opacity-50');
+
+        const statusDiv = document.getElementById('system-status');
+        statusDiv.style.background = "rgba(250, 204, 21, 0.1)";
+        statusDiv.style.color = "#facc15";
+        statusDiv.innerHTML = '<i class="fas fa-pause me-2"></i> Monitoring Paused';
+    }
+
+    // --- B. Core Processing ---
+
+    async function processPacket() {
+        try {
+            const response_stream = await fetch('/get_traffic_stream');
+
+            // Handle if model became invalid mid-stream
+            if (response_stream.status === 400) {
+                stopMonitoring();
+                isModelLoaded = false;
+                disableControls();
+                alert("Model unloaded or invalid. Please select a model.");
+                return;
+            }
+
+            if (!response_stream.ok) throw new Error("Stream API Error");
+            const packet = await response_stream.json();
+
+            if (packet.error) { console.warn(packet.error); return; }
+
+            const response_analyze = await fetch('/analyze_packet', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(packet)
+            });
+            const result = await response_analyze.json();
+
+            updateDashboard(packet, result);
+
+        } catch (error) {
+            console.error("Pipeline Error:", error);
+        }
+    }
+
+    function updateDashboard(packet, result) {
+        totalPackets++;
+        const isThreat = result.status !== 'Normal';
+        if (isThreat) totalThreats++;
+
+        document.getElementById('count-total').innerText = totalPackets;
+        document.getElementById('count-threats').innerText = totalThreats;
+
+        const statusDiv = document.getElementById('system-status');
+        let badgeClass = 'bg-success bg-opacity-75';
+        let rowStyle = '';
+
+        if (result.alert_level === 'HIGH') {
+            rowStyle = 'background: rgba(220, 53, 69, 0.15) !important;';
+            badgeClass = 'bg-danger';
+            statusDiv.style.background = "rgba(220, 53, 69, 0.2)";
+            statusDiv.style.color = "#f87171";
+            statusDiv.innerHTML = `<span class="blink-red"><i class="fas fa-exclamation-triangle me-2"></i>CRITICAL THREAT: ${packet.src_ip}</span>`;
+        } else if (result.alert_level === 'MEDIUM') {
+            rowStyle = 'background: rgba(255, 193, 7, 0.1) !important;';
+            badgeClass = 'bg-warning text-dark';
+            statusDiv.style.background = "rgba(255, 193, 7, 0.15)";
+            statusDiv.style.color = "#facc15";
+            statusDiv.innerHTML = `<span><i class="fas fa-search me-2"></i>Suspicious Activity: ${packet.src_ip}</span>`;
+        } else {
+            statusDiv.style.background = "rgba(56, 189, 248, 0.1)";
+            statusDiv.style.color = "#38bdf8";
+            statusDiv.innerHTML = '<i class="fas fa-shield-alt me-2"></i>System Secure - Scanning...';
+        }
+
+        // ✅ 修复：兼容 "HH:MM:SS" 或 "YYYY-mm-dd HH:MM:SS"
+        const ts = (packet.timestamp || '').toString();
+        const timeText = ts.includes(' ') ? ts.split(' ')[1] : ts;
+
+        const tableBody = document.getElementById('log-table-body');
+        const newRow = `
+            <tr style="${rowStyle} transition: background 0.3s;">
+                <td class="ps-4 text-white-50 small font-monospace">${timeText}</td>
+                <td class="font-monospace">${packet.src_ip}</td>
+                <td><span class="badge rounded-pill ${badgeClass}">${result.status}</span></td>
+                <td>
+                    <div class="progress" style="height: 6px; width: 80px; background: rgba(255,255,255,0.1);">
+                        <div class="progress-bar ${result.alert_level === 'HIGH' ? 'bg-danger' : 'bg-info'}"
+                             role="progressbar" style="width: ${result.probability * 100}%"></div>
+                    </div>
+                </td>
+                <td class="text-white-50 small">${result.latency_ms}ms</td>
+                <td class="small">${result.threat_intel !== 'None' ? '<i class="fas fa-database text-warning-solid me-1"></i>Match' : '-'}</td>
+                <td class="fw-bold small ${result.alert_level === 'HIGH' ? 'text-danger-solid' : (result.alert_level === 'MEDIUM' ? 'text-warning-solid' : 'text-success-solid')}">${result.alert_level}</td>
+                <td class="text-white-50 small fst-italic">${result.decision_reason}</td>
+            </tr>
+        `;
+
+        tableBody.insertAdjacentHTML('afterbegin', newRow);
+        if (tableBody.rows.length > 15) tableBody.deleteRow(15);
+    }
+
+    // --- C. Evaluation Logic ---
+
+    async function evaluateModel() {
+        if (!isModelLoaded) return;
+        const btn = document.querySelector('button[onclick="evaluateModel()"]');
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+
+        try {
+            const res = await fetch('/evaluate_model', { method: 'POST' });
+            const data = await res.json();
+            if (data.error) alert("Error: " + data.error);
+            else {
+                document.getElementById('val-accuracy').innerText = (data.accuracy * 100).toFixed(1) + "%";
+                document.getElementById('val-recall').innerText = (data.recall * 100).toFixed(1) + "%";
+                document.getElementById('val-fpr').innerText = (data.fpr * 100).toFixed(1) + "%";
+                document.getElementById('val-latency').innerText = data.avg_latency_ms;
+            }
+        } catch (e) { alert("Connection Failed"); }
+        finally { if (isModelLoaded) btn.disabled = false; btn.innerHTML = originalHtml; }
+    }
+
+    async function retrainModel() {
+        if (!isModelLoaded) return;
+        if(!confirm("Start model retraining simulation?")) return;
+
+        const btn = document.querySelector('button[onclick="retrainModel()"]');
+        const msgSpan = document.getElementById('retrain-msg');
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-cog fa-spin"></i>';
+
+        try {
+            const res = await fetch('/retrain_model', { method: 'POST' });
+            const data = await res.json();
+            if (data.status === 'success') {
+                msgSpan.innerText = "Updated Successfully";
+                msgSpan.style.display = 'inline';
+                document.getElementById('last-retrain-time').innerText = data.timestamp;
+                setTimeout(evaluateModel, 1000);
+            } else { alert("Failed: " + data.message); }
+        } catch (e) { alert("Network Error"); }
+        finally { if (isModelLoaded) btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync me-1"></i> Retrain'; }
+    }
+</script>
+</body>
+</html>

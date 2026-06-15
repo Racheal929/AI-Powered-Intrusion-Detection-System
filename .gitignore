@@ -1,0 +1,11 @@
+data/*.csv
+data/cleaned/
+venv/
+__pycache__/
+*.pyc
+alerts_log.jsonl
+templates/font.zip
+results/*/*/*.png
+results/*/*/*.jpg
+results/*/*/*.jpeg
+results/*/*/*.gif
